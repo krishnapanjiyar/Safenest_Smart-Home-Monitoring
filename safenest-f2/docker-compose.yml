@@ -1,0 +1,97 @@
+# F2 Home IoT Device Manager: cloud side + one simulated house.
+#   docker compose up -d --build
+#   console: http://localhost:8002   API docs: http://localhost:8002/docs
+# Set F3_URL (e.g. http://host.docker.internal:8000) to forward events to the alert monitor.
+services:
+  broker:                       # cloud MQTT broker, dynamic security (per-device users and ACLs)
+    image: eclipse-mosquitto:2
+    entrypoint: ["/bin/sh", "/mosquitto/entrypoint.sh"]
+    environment:
+      MQTT_ADMIN_USER: ${MQTT_ADMIN_USER:-f2admin}
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD:-f2admin-pass}
+    volumes:
+      - ./broker/cloud.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./broker/entrypoint.sh:/mosquitto/entrypoint.sh:ro
+      - brokerdata:/mosquitto/data
+    ports: ["1883:1883"]        # add "8883:8883" after enabling TLS in broker/cloud.conf
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -u $${MQTT_ADMIN_USER} -P $${MQTT_ADMIN_PASSWORD} -t '$$SYS/broker/uptime' -C 1 -W 3"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  device-service:
+    build: {context: ., dockerfile: service/Dockerfile}
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-demo-secret-change-me}
+      MQTT_HOST: broker
+      MQTT_PORT: "1883"
+      MQTT_PUBLIC_HOST: ${MQTT_PUBLIC_HOST:-localhost}
+      MQTT_ADMIN_USER: ${MQTT_ADMIN_USER:-f2admin}
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD:-f2admin-pass}
+      REDIS_URL: redis://redis:6379
+      DATA_BACKEND: ${DATA_BACKEND:-local}      # f4 = use the F4 data access API
+      F4_URL: ${F4_URL:-http://host.docker.internal:8005/api/v1}
+      F4_TOKEN: ${F4_TOKEN:-}
+      F3_URL: ${F3_URL:-}
+      F3_TOKEN: ${F3_TOKEN:-staff-token}
+      F3_MISSED_FAST_FORWARD: ${F3_MISSED_FAST_FORWARD:-false}
+      HEARTBEAT_SEC: ${HEARTBEAT_SEC:-30}
+      OFFLINE_AFTER_SEC: ${OFFLINE_AFTER_SEC:-90}
+      DEMO_TOKENS: ${DEMO_TOKENS:-true}
+    volumes: [f2data:/data]
+    ports: ["8002:8002"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      broker: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  # ---- one simulated house (H-1042) ----
+  house-broker:                 # local broker on the home network
+    image: eclipse-mosquitto:2
+    volumes: ["./broker/edge.conf:/mosquitto/config/mosquitto.conf:ro"]
+
+  house-setup:                  # registers the demo devices and the gateway once (V1)
+    build: {context: ., dockerfile: edge/Dockerfile}
+    command: ["python", "scripts/demo_setup.py", "--api", "http://device-service:8002", "--out", "/edge"]
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-demo-secret-change-me}
+    volumes: [edgedata:/edge]
+    depends_on:
+      device-service: {condition: service_healthy}
+    restart: on-failure
+
+  edge-gateway:
+    build: {context: ., dockerfile: edge/Dockerfile}
+    command: ["python", "-m", "edge.gateway", "--creds", "/edge/gateway.json", "--db", "/edge/edge.db"]
+    environment:
+      HOUSE_ID: H-1042
+      CLOUD_MQTT_HOST: broker
+      LOCAL_MQTT_HOST: house-broker
+      LOCAL_MQTT_PORT: "1883"
+      HEARTBEAT_SEC: ${HEARTBEAT_SEC:-30}
+    volumes: [edgedata:/edge]
+    depends_on:
+      house-setup: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  simulator:
+    build: {context: ., dockerfile: edge/Dockerfile}
+    command: ["python", "-m", "simulator.devices", "--mode", "gateway", "--host", "house-broker", "--port", "1883"]
+    environment:
+      HOUSE_ID: H-1042
+      SIM_DEVICES: D-210,D-211,D-212
+      HEARTBEAT_SEC: ${HEARTBEAT_SEC:-30}
+    depends_on: [edge-gateway]
+    restart: unless-stopped
+
+volumes:
+  brokerdata: {}
+  f2data: {}
+  edgedata: {}
