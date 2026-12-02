@@ -1,0 +1,34 @@
+import pytest
+
+@pytest.mark.asyncio
+async def test_stranger_cannot_apply_event_to_other_house(
+    client, stranger_token
+):
+    async with client as ac:
+        r = await ac.post(
+            "/api/v1/alert-events/apply",
+            headers={"Authorization": f"Bearer {stranger_token}"},
+            json={
+                "event_id": "ev-x",
+                "house_id": "H-1042",
+                "event_type": "glass_break",
+                "severity": "emergency",
+                "confidence": 0.9,
+            },
+        )
+    assert r.status_code == 403
+
+@pytest.mark.asyncio
+async def test_owner_cannot_read_audit_log(client, owner_token):
+    async with client as ac:
+        r = await ac.get(
+            "/api/v1/audit-logs",
+            headers={"Authorization": f"Bearer {owner_token}"},
+        )
+    assert r.status_code == 403
+
+@pytest.mark.asyncio
+async def test_missing_token_rejected(client):
+    async with client as ac:
+        r = await ac.get("/api/v1/houses")
+    assert r.status_code in (401, 422)

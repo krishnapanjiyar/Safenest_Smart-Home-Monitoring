@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" font-family="system-ui, sans-serif" font-size="13">
+  <rect width="900" height="460" fill="#f4f6fa"/>
+  <text x="20" y="28" font-size="18" font-weight="700" fill="#15213a">SafeNest F4 — Architecture</text>
+  <text x="20" y="48" fill="#6b7893">Krishna Panjiyar · CMPE 281 · Group I</text>
+
+  <g>
+    <rect x="30" y="80" width="180" height="60" rx="8" fill="#15213a"/>
+    <text x="120" y="105" text-anchor="middle" fill="#fff" font-weight="600">F1 Dashboard</text>
+    <text x="120" y="123" text-anchor="middle" fill="#cfd6e4" font-size="11">P1-P4, P9, P12, …</text>
+
+    <rect x="30" y="170" width="180" height="60" rx="8" fill="#15213a"/>
+    <text x="120" y="195" text-anchor="middle" fill="#fff" font-weight="600">F2 Device Manager</text>
+    <text x="120" y="213" text-anchor="middle" fill="#cfd6e4" font-size="11">P5, P6, P11, P20</text>
+
+    <rect x="30" y="260" width="180" height="60" rx="8" fill="#15213a"/>
+    <text x="120" y="285" text-anchor="middle" fill="#fff" font-weight="600">F3 Alert Monitor</text>
+    <text x="120" y="303" text-anchor="middle" fill="#cfd6e4" font-size="11">P7-P10, P24, P25</text>
+
+    <rect x="30" y="350" width="180" height="60" rx="8" fill="#15213a"/>
+    <text x="120" y="375" text-anchor="middle" fill="#fff" font-weight="600">Admin UI (staff)</text>
+    <text x="120" y="393" text-anchor="middle" fill="#cfd6e4" font-size="11">P17, P18, P16</text>
+  </g>
+
+  <rect x="280" y="80" width="300" height="330" rx="10" fill="#fff" stroke="#2b74e6" stroke-width="2"/>
+  <text x="430" y="106" text-anchor="middle" font-weight="700" fill="#15213a">F4 Data Service (FastAPI :8004)</text>
+
+  <g font-size="12">
+    <rect x="300" y="125" width="260" height="38" rx="6" fill="#eaf1ff"/>
+    <text x="430" y="149" text-anchor="middle" fill="#15213a">Routers (houses, alerts, events, …)</text>
+
+    <rect x="300" y="170" width="260" height="38" rx="6" fill="#eaf1ff"/>
+    <text x="430" y="194" text-anchor="middle" fill="#15213a">TenantContext (JWT → role + houses)</text>
+
+    <rect x="300" y="215" width="260" height="38" rx="6" fill="#eaf1ff"/>
+    <text x="430" y="239" text-anchor="middle" fill="#15213a">Repositories (asyncpg, PyMongo, redis)</text>
+
+    <rect x="300" y="260" width="260" height="38" rx="6" fill="#fff5db"/>
+    <text x="430" y="284" text-anchor="middle" fill="#15213a">Background jobs (backup, rollup)</text>
+
+    <rect x="300" y="305" width="260" height="38" rx="6" fill="#fff5db"/>
+    <text x="430" y="329" text-anchor="middle" fill="#15213a">Audit writer (every mutation)</text>
+
+    <rect x="300" y="350" width="260" height="38" rx="6" fill="#fde7e7"/>
+    <text x="430" y="374" text-anchor="middle" fill="#15213a">Postgres RLS enforcement</text>
+  </g>
+
+  <g>
+    <rect x="640" y="80" width="230" height="60" rx="8" fill="#1f9d55"/>
+    <text x="755" y="105" text-anchor="middle" fill="#fff" font-weight="600">PostgreSQL 15</text>
+    <text x="755" y="123" text-anchor="middle" fill="#dff3e4" font-size="11">users, houses, alerts, audit</text>
+
+    <rect x="640" y="160" width="230" height="60" rx="8" fill="#1f9d55"/>
+    <text x="755" y="185" text-anchor="middle" fill="#fff" font-weight="600">MongoDB 7</text>
+    <text x="755" y="203" text-anchor="middle" fill="#dff3e4" font-size="11">sensor_events, telemetry</text>
+
+    <rect x="640" y="240" width="230" height="60" rx="8" fill="#1f9d55"/>
+    <text x="755" y="265" text-anchor="middle" fill="#fff" font-weight="600">Redis 7</text>
+    <text x="755" y="283" text-anchor="middle" fill="#dff3e4" font-size="11">jobs, cache, pub/sub</text>
+
+    <rect x="640" y="320" width="230" height="60" rx="8" fill="#1f9d55"/>
+    <text x="755" y="345" text-anchor="middle" fill="#fff" font-weight="600">MinIO (S3)</text>
+    <text x="755" y="363" text-anchor="middle" fill="#dff3e4" font-size="11">clips, backups</text>
+  </g>
+
+  <g stroke="#2b74e6" stroke-width="2" fill="none" marker-end="url(#arr)">
+    <line x1="210" y1="110" x2="280" y2="144"/>
+    <line x1="210" y1="200" x2="280" y2="189"/>
+    <line x1="210" y1="290" x2="280" y2="234"/>
+    <line x1="210" y1="380" x2="280" y2="279"/>
+    <line x1="580" y1="144" x2="640" y2="110"/>
+    <line x1="580" y1="189" x2="640" y2="190"/>
+    <line x1="580" y1="279" x2="640" y2="270"/>
+    <line x1="580" y1="324" x2="640" y2="350"/>
+  </g>
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="5"
+            orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2b74e6"/>
+    </marker>
+  </defs>
+
+  <text x="450" y="440" text-anchor="middle" fill="#6b7893" font-size="12">
+    All DB access flows through this service. No other component opens a direct connection.
+  </text>
+</svg>

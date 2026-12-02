@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>SafeNest — Admin (F4)</title>
+<style>
+  :root { --brand:#2b74e6; --ink:#1b2436; --mute:#6b7893;
+          --line:#eef1f6; --bg:#f4f6fa; --card:#fff; }
+  body { font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+         margin:0; background:var(--bg); color:var(--ink); }
+  header { background:#15213a; color:#fff; padding:14px 24px;
+           display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:18px; margin:0; letter-spacing:1px; }
+  header .who { font-size:12px; color:#9fb0cc; }
+  nav { display:flex; gap:8px; margin-left:auto; }
+  nav button { background:transparent; color:#cfd6e4;
+               border:1px solid #334; padding:6px 14px;
+               border-radius:6px; cursor:pointer; font-size:13px; }
+  nav button.active { background:var(--brand); color:#fff;
+                      border-color:var(--brand); }
+  main { padding:24px; max-width:1100px; margin:0 auto; }
+  .card { background:var(--card); border-radius:10px; padding:18px 20px;
+          box-shadow:0 1px 2px rgba(20,30,50,.06); margin-bottom:18px; }
+  h2 { margin:0 0 12px; font-size:16px; }
+  .grid { display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+          gap:12px; }
+  .stat { background:#f7f9fc; border-radius:8px; padding:14px; }
+  .stat .k { color:var(--mute); font-size:12px; text-transform:uppercase; }
+  .stat .v { font-size:22px; font-weight:600; margin-top:4px; }
+  .ok { color:#1f9d55; } .bad { color:#d64545; } .warn { color:#d58b00; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px;
+           border-bottom:1px solid var(--line); }
+  th { color:var(--mute); font-weight:500; font-size:12px;
+       text-transform:uppercase; }
+  button.primary { background:var(--brand); color:#fff; border:none;
+                   padding:8px 16px; border-radius:6px; cursor:pointer;
+                   font-size:14px; margin-right:6px; }
+  button.secondary { background:#fff; color:var(--brand);
+                     border:1px solid var(--brand); padding:8px 16px;
+                     border-radius:6px; cursor:pointer; margin-right:6px; }
+  input { padding:6px 10px; border:1px solid #d5dbe6;
+          border-radius:6px; font-size:14px; min-width:420px; }
+  .tokenbar { background:#fff8d8; padding:10px 14px;
+              border-radius:8px; font-size:13px; margin-bottom:14px;
+              display:flex; gap:10px; align-items:center; }
+  pre { background:#0f172a; color:#d2e4ff; padding:12px;
+        border-radius:6px; overflow:auto; font-size:12px; }
+  .footer { text-align:center; color:var(--mute);
+            font-size:12px; margin-top:24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SAFENEST · ADMIN</h1>
+  <div class="who">F4 · Data Management &amp; Cloud Deployment</div>
+  <nav>
+    <button class="active" data-tab="health">Database health</button>
+    <button data-tab="backups">Backups &amp; restore</button>
+    <button data-tab="audit">Audit log</button>
+  </nav>
+</header>
+
+<main>
+  <div class="tokenbar">
+    <label>Staff token:</label>
+    <input id="token" placeholder="paste STAFF_TOKEN from scripts/seed.py"/>
+    <button class="primary" onclick="refresh()">Load</button>
+    <span id="status" style="color:#6b7893;"></span>
+  </div>
+
+  <section id="health" class="tab">
+    <div class="card">
+      <h2>Dependency status</h2>
+      <div class="grid" id="deps">
+        <div class="stat"><div class="k">loading…</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>PostgreSQL</h2>
+      <pre id="pg">—</pre>
+    </div>
+    <div class="card">
+      <h2>MongoDB</h2>
+      <pre id="mg">—</pre>
+    </div>
+  </section>
+
+  <section id="backups" class="tab" hidden>
+    <div class="card">
+      <h2>Start a backup</h2>
+      <button class="primary" onclick="backup('postgres')">
+        Back up Postgres
+      </button>
+      <button class="primary" onclick="backup('mongo')">
+        Back up MongoDB
+      </button>
+      <button class="secondary" onclick="restoreSim()">
+        Simulate restore
+      </button>
+    </div>
+    <div class="card">
+      <h2>Recent jobs</h2>
+      <table>
+        <thead>
+          <tr><th>Job</th><th>Target</th><th>Status</th>
+              <th>Size (bytes)</th><th>Note</th></tr>
+        </thead>
+        <tbody id="jobs">
+          <tr><td colspan="5" style="color:#6b7893">No jobs yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="audit" class="tab" hidden>
+    <div class="card">
+      <h2>Audit entries (most recent)</h2>
+      <table>
+        <thead>
+          <tr><th>Time</th><th>User</th><th>Action</th>
+              <th>Entity</th><th>House</th></tr>
+        </thead>
+        <tbody id="auditrows">
+          <tr><td colspan="5" style="color:#6b7893">
+            Load a staff token to see the audit trail.
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="footer">
+    SafeNest · CMPE 281 · Group I · Krishna Panjiyar
+  </div>
+</main>
+
+<script>
+const BASE = "http://localhost:8005/api/v1";
+let TOKEN = "";
+const $ = id => document.getElementById(id);
+
+document.querySelectorAll("nav button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("nav button")
+      .forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    document.querySelectorAll(".tab").forEach(t => t.hidden = true);
+    $(b.dataset.tab).hidden = false;
+    refresh();
+  };
+});
+
+async function api(path, opts={}) {
+  const res = await fetch(BASE + path, {
+    ...opts,
+    headers: {
+      "Authorization": "Bearer " + TOKEN,
+      "Content-Type": "application/json",
+      ...(opts.headers || {}),
+    },
+  });
+  if (!res.ok) throw new Error(res.status + " " + res.statusText);
+  return res.json();
+}
+
+async function refresh() {
+  TOKEN = $("token").value.trim();
+  $("status").textContent = "";
+  if (!TOKEN) { $("status").textContent = "Paste a staff token first."; return; }
+
+  try {
+    const h = await api("/health");
+    $("deps").innerHTML = Object.entries(h.deps).map(([k,v]) =>
+      `<div class="stat"><div class="k">${k}</div>
+       <div class="v ${v==='up'?'ok':'bad'}">${v}</div></div>`
+    ).join("");
+  } catch (e) { $("deps").innerHTML =
+    `<div class="stat bad">${e.message}</div>`; }
+
+  try {
+    const dh = await api("/db/health");
+    $("pg").textContent = JSON.stringify(dh.postgres, null, 2);
+    $("mg").textContent = JSON.stringify(dh.mongo, null, 2);
+  } catch (e) {
+    $("pg").textContent = "(" + e.message + ")";
+    $("mg").textContent = "";
+  }
+
+  try {
+    const bj = await api("/db/backups");
+    $("jobs").innerHTML = (bj.items || []).map(j =>
+      `<tr><td>${j.job_id}</td><td>${j.target||""}</td>
+       <td>${j.status||""}</td><td>${j.size||"—"}</td>
+       <td>${j.note||j.error||""}</td></tr>`
+    ).join("") || `<tr><td colspan="5" style="color:#6b7893">
+      No jobs yet.</td></tr>`;
+  } catch(_) {}
+
+  try {
+    const al = await api("/audit-logs?size=25");
+    $("auditrows").innerHTML = (al.items || []).map(a =>
+      `<tr><td>${a.created_at}</td><td>${a.user_id ?? ""}</td>
+       <td>${a.action}</td><td>${a.entity||""}</td>
+       <td>${a.house_id||""}</td></tr>`
+    ).join("") || `<tr><td colspan="5" style="color:#6b7893">
+      No audit entries yet.</td></tr>`;
+  } catch(_) {}
+
+  $("status").textContent = "Loaded " + new Date().toLocaleTimeString();
+}
+
+async function backup(target) {
+  try {
+    await api("/db/backups", {method: "POST", body: JSON.stringify({target})});
+    setTimeout(refresh, 1500);
+  } catch(e) { alert(e.message); }
+}
+
+async function restoreSim() {
+  try {
+    const r = await api("/db/restore", {method: "POST",
+      body: JSON.stringify({target: "postgres"})});
+    alert("Restore accepted: " + r.job_id);
+    refresh();
+  } catch(e) { alert(e.message); }
+}
+</script>
+</body>
+</html>

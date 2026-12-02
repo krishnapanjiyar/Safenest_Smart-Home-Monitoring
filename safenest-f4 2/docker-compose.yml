@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: safenest
+      POSTGRES_PASSWORD: safenest
+      POSTGRES_DB: safenest
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./service/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safenest"]
+      interval: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    ports: ["27018:27017"]
+    volumes: [mongodata:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  minio:
+    image: quay.io/minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: safenest
+      MINIO_ROOT_PASSWORD: safenest123
+    ports: ["9010:9000", "9011:9001"]
+    volumes: [miniodata:/data]
+
+  data-service:
+    build: ./service
+    environment:
+      PG_DSN: postgresql://safenest:safenest@postgres:5432/safenest
+      MONGO_URI: mongodb://mongo:27017
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_KEY: safenest
+      S3_SECRET: safenest123
+      JWT_SECRET: demo-secret-change-me
+    ports: ["8005:8004"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      mongo: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  ui:
+    image: nginx:alpine
+    ports: ["8085:80"]
+    volumes:
+      - ./ui:/usr/share/nginx/html:ro
+
+volumes:
+  pgdata: {}
+  mongodata: {}
+  miniodata: {}
