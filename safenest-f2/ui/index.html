@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeNest · Device console (F2)</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --ink:#1d2330; --muted:#5d6676; --line:#dde1e7; --accent:#2457c5; --accent-ink:#fff;
+  --ok:#1a7f45; --ok-bg:#e3f4ea; --warn:#8a6100; --warn-bg:#fff3cf; --bad:#b42318; --bad-bg:#fde7e5;
+  --info:#24508f; --info-bg:#e5eefb; --gray:#5d6676; --gray-bg:#eceef2; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12151b; --card:#1b2029; --ink:#e7eaf0; --muted:#9aa3b2; --line:#2c3340; --accent:#6d9bff; --accent-ink:#0d1320;
+    --ok:#5fd394; --ok-bg:#12321f; --warn:#f2c94c; --warn-bg:#3a2f0b; --bad:#ff8a80; --bad-bg:#3d1714;
+    --info:#8fb4ff; --info-bg:#172a4a; --gray:#a3acbb; --gray-bg:#262c37; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 10px 0 0;white-space:nowrap}
+header h1 span{color:var(--muted);font-weight:500}
+.grow{flex:1}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+input[type=range]{padding:0;min-height:auto}
+button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button.danger.solid{background:var(--bad);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.sm{min-height:32px;padding:4px 10px;font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover{background:var(--gray-bg)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.s-online,.s-applied,.s-acked,.s-up,.s-connected{color:var(--ok);background:var(--ok-bg)}
+.s-degraded,.s-pending,.s-sent,.s-retrying,.s-replaying,.s-buffering{color:var(--warn);background:var(--warn-bg)}
+.s-offline,.s-failed,.s-timeout,.s-down{color:var(--bad);background:var(--bad-bg)}
+.s-registered{color:var(--info);background:var(--info-bg)}
+.s-closed,.s-superseded,.s-unknown,.s-in-memory,.s-disabled{color:var(--gray);background:var(--gray-bg)}
+.badge{display:inline-block;padding:1px 8px;border-radius:6px;font-size:12px;background:var(--gray-bg);color:var(--muted)}
+.badge.pend{background:var(--warn-bg);color:var(--warn)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:10px 0 12px;overflow-x:auto}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 12px}
+.tabs button.on{border-bottom-color:var(--accent);color:var(--accent);font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+label.f > *{color:var(--ink)}
+.err{color:var(--bad);font-size:12.5px;min-height:1em}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kv div{background:var(--gray-bg);border-radius:8px;padding:8px 10px}
+.kv b{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.feed{max-height:520px;overflow:auto;margin:0;padding:0;list-style:none}
+.feed li{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.feed li .t{color:var(--muted);font-size:11.5px}
+.overlay{position:fixed;inset:0;background:rgba(10,14,22,.45);display:none;z-index:20}
+.overlay.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);background:var(--bg);z-index:21;overflow:auto;transform:translateX(100%);transition:transform .2s;padding:16px;border-left:1px solid var(--line)}
+.drawer.on{transform:none}
+.modal{position:fixed;left:50%;top:6vh;transform:translateX(-50%);width:min(560px,94vw);max-height:88vh;overflow:auto;z-index:22;display:none}
+.modal.on{display:block}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps span{flex:1;text-align:center;padding:6px;border-radius:8px;background:var(--gray-bg);color:var(--muted);font-size:13px}
+.steps span.on{background:var(--accent);color:var(--accent-ink)}
+.secret{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--gray-bg);padding:10px;border-radius:8px;word-break:break-all;white-space:pre-wrap}
+.warnbox{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+#toasts{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:92vw;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.toast.bad{background:var(--bad);color:#fff}
+.toast.ok{background:var(--ok);color:#fff}
+svg text{fill:var(--muted);font-size:11px}
+.hide{display:none!important}
+.empty{color:var(--muted);text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SafeNest <span>· Device console (F2)</span></h1>
+  <select id="house" aria-label="House"></select>
+  <span id="health" class="chip s-unknown">health …</span>
+  <span class="grow"></span>
+  <span id="demoBtns" class="row hide">
+    <button class="sm" data-role="staff">Staff</button>
+    <button class="sm" data-role="device_team">Device team</button>
+    <button class="sm" data-role="owner">Owner</button>
+  </span>
+  <input id="token" placeholder="Paste bearer token (JWT)" style="width:220px" aria-label="Token">
+  <span id="who" class="badge">no token</span>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>Devices <span id="count" class="badge"></span><span class="grow"></span>
+        <select id="fState" aria-label="Filter by state"><option value="">All states</option><option>online</option><option>degraded</option><option>offline</option><option>registered</option></select>
+        <select id="fType" aria-label="Filter by type"><option value="">All types</option><option>microphone</option><option>camera</option><option>sensor</option><option>gateway</option></select>
+        <button id="addBtn" class="primary edit">+ Add device</button>
+      </h2>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Device</th><th>Room</th><th>Type</th><th>State</th><th>Signal</th><th>Battery</th><th>Config</th><th>Firmware</th><th>Last seen</th></tr></thead>
+        <tbody id="devRows"><tr><td colspan="9" class="empty">Choose a role or paste a token to load devices.</td></tr></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card hide" id="gwCard">
+      <h2>Edge gateway <span id="gwState" class="chip"></span></h2>
+      <div class="kv" id="gwKv"></div>
+    </div>
+    <div class="card">
+      <h2>Live events <span class="grow"></span><span class="badge small">every 2 s</span></h2>
+      <ul class="feed" id="feed"><li class="muted">No events yet.</li></ul>
+    </div>
+  </aside>
+</main>
+
+<!-- device detail drawer -->
+<div class="overlay" id="ov"></div>
+<div class="drawer" id="drawer" role="dialog" aria-label="Device detail">
+  <div class="row"><h2 id="dTitle" style="margin:0;font-size:18px"></h2><span id="dState" class="chip"></span><span class="grow"></span><button id="dClose">Close</button></div>
+  <div class="kv" id="dKv" style="margin-top:12px"></div>
+  <div class="tabs" id="dTabs">
+    <button data-tab="config" class="on">Configuration</button>
+    <button data-tab="history">History</button>
+    <button data-tab="commands">Commands</button>
+    <button data-tab="state">State</button>
+    <button data-tab="delete" class="edit">Delete</button>
+  </div>
+  <div id="tab-config" class="card"></div>
+  <div id="tab-history" class="card hide"></div>
+  <div id="tab-commands" class="card hide"></div>
+  <div id="tab-state" class="card hide"></div>
+  <div id="tab-delete" class="card hide"></div>
+</div>
+
+<!-- add device wizard -->
+<div class="card modal" id="wiz" role="dialog" aria-label="Add device">
+  <div class="row"><h2 style="margin:0">Add device</h2><span class="grow"></span><button id="wClose" class="sm">Close</button></div>
+  <div class="steps" id="wSteps" style="margin-top:12px"><span>1 Device info</span><span>2 Wi-Fi settings</span><span>3 Review</span></div>
+  <div id="wBody"></div>
+  <div class="row" id="wNav" style="margin-top:14px"><button id="wBack">Back</button><span class="grow"></span><button id="wNext" class="primary">Next</button></div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S = { token: localStorage.getItem("f2token") || "", house: localStorage.getItem("f2house") || "", role: "", rooms: {}, devices: [], dev: null, tab: "config", timers: {} };
+
+/* ---------------- helpers ---------------- */
+function toast(msg, kind) {
+  const t = document.createElement("div");
+  t.className = "toast " + (kind || "");
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), kind === "bad" ? 6000 : 3500);
+}
+class ApiErr extends Error { constructor(status, body) { const e = (body && body.error) || {}; super(e.message || ("HTTP " + status)); this.status = status; this.code = e.code || ("HTTP_" + status); this.details = e.details || {}; } }
+async function api(method, path, body, headers) {
+  const h = Object.assign({ "Accept": "application/json" }, headers || {});
+  if (S.token) h["Authorization"] = "Bearer " + S.token;
+  if (body !== undefined) h["Content-Type"] = "application/json";
+  const r = await fetch(path, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  let data = null;
+  if (r.status !== 204) { try { data = await r.json(); } catch (_) { data = null; } }
+  if (!r.ok) throw new ApiErr(r.status, data);
+  return data;
+}
+const FRIENDLY = {
+  DEVICE_OFFLINE: "The device is offline. Commands are refused while it is offline (configuration changes wait as pending).",
+  COMMAND_RUNNING: "Another command is still running on this device. Wait for its acknowledgement.",
+  STREAM_RUNNING: "A stream is running. Stop the stream before deleting the device.",
+  TIMEOUT: "The device did not answer in time.",
+  UNAUTHENTICATED: "Token missing or expired. Pick a role or paste a new token.",
+};
+function showErr(e) {
+  if (!(e instanceof ApiErr)) { toast(String(e.message || e), "bad"); return; }
+  toast(e.code + ": " + (FRIENDLY[e.code] || e.message), "bad");
+}
+function chip(state) { const s = state || "unknown"; return `<span class="chip s-${esc(s)}">${esc(s)}</span>`; }
+function ago(ts) {
+  if (!ts) return "—";
+  const d = (Date.now() - Date.parse(ts)) / 1000;
+  if (isNaN(d)) return esc(ts);
+  if (d < 5) return "just now";
+  if (d < 60) return Math.round(d) + " s ago";
+  if (d < 3600) return Math.round(d / 60) + " min ago";
+  if (d < 86400) return Math.round(d / 3600) + " h ago";
+  return new Date(ts).toLocaleString();
+}
+const fmtTime = ts => ts ? new Date(ts).toLocaleTimeString() : "";
+function decodeRole(tok) {
+  try { const p = JSON.parse(atob(tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return { role: p.role, sub: p.sub, houses: p.houses || [] }; }
+  catch (_) { return null; }
+}
+const canEdit = () => S.role === "staff" || S.role === "device_team" || S.role === "dt" || S.role === "st";
+function applyRole() {
+  const info = S.token ? decodeRole(S.token) : null;
+  S.role = info ? info.role : "";
+  $("#who").textContent = info ? `${info.role} · ${info.sub}` : "no token";
+  document.querySelectorAll(".edit").forEach(el => el.classList.toggle("hide", !canEdit()));
+}
+function every(name, fn, ms) { clearInterval(S.timers[name]); S.timers[name] = setInterval(fn, ms); }
+function roomName(id) { const r = S.rooms[id]; return r ? r.name : (id || "—"); }
+const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+
+/* ---------------- token, houses, health ---------------- */
+async function setToken(tok) {
+  S.token = (tok || "").trim();
+  localStorage.setItem("f2token", S.token);
+  $("#token").value = S.token;
+  applyRole();
+  await loadHouses();
+}
+async function loadDemoTokens() {
+  try {
+    const r = await fetch("/api/v1/demo/tokens", { headers: { Accept: "application/json" } });
+    if (!r.ok) return;
+    const toks = await r.json();
+    $("#demoBtns").classList.remove("hide");
+    $("#demoBtns").querySelectorAll("button").forEach(b => {
+      if (!toks[b.dataset.role]) { b.classList.add("hide"); return; }
+      b.onclick = () => setToken(toks[b.dataset.role]).then(() => toast("Signed in as " + b.textContent, "ok"));
+    });
+    if (!S.token && toks.staff) await setToken(toks.staff);
+  } catch (_) { /* paste box only */ }
+}
+async function loadHouses() {
+  if (!S.token) return;
+  try {
+    const d = await api("GET", "/api/v1/houses");
+    const sel = $("#house");
+    sel.innerHTML = d.items.map(h => `<option value="${esc(h.houseId)}">${esc(h.houseId)}${h.name ? " · " + esc(h.name) : ""}</option>`).join("");
+    if (!d.items.some(h => h.houseId === S.house)) S.house = d.items[0] ? d.items[0].houseId : "";
+    sel.value = S.house;
+    await changeHouse();
+  } catch (e) { showErr(e); }
+}
+async function changeHouse() {
+  localStorage.setItem("f2house", S.house);
+  S.rooms = {};
+  try { const r = await api("GET", `/api/v1/houses/${S.house}/rooms`); r.items.forEach(x => S.rooms[x.roomId] = x); } catch (_) {}
+  $("#feed").innerHTML = '<li class="muted">No events yet.</li>';
+  refreshDevices(); refreshFeed(); refreshGateway();
+}
+async function refreshHealth() {
+  try {
+    const r = await fetch("/health", { headers: { Accept: "application/json" } });
+    const h = await r.json();
+    const deps = Object.entries(h.deps || {}).map(([k, v]) => `${k}: ${v}`).join(" · ");
+    const el = $("#health");
+    el.className = "chip " + (h.status === "ok" ? "s-up" : "s-down");
+    el.textContent = (h.status === "ok" ? "healthy" : "degraded") + " — " + deps;
+  } catch (_) { const el = $("#health"); el.className = "chip s-down"; el.textContent = "service unreachable"; }
+}
+
+/* ---------------- device list ---------------- */
+async function refreshDevices() {
+  if (!S.token || !S.house) return;
+  const q = new URLSearchParams({ size: "200" });
+  if ($("#fState").value) q.set("status", $("#fState").value);
+  if ($("#fType").value) q.set("type", $("#fType").value);
+  try {
+    const d = await api("GET", `/api/v1/houses/${S.house}/devices?` + q);
+    S.devices = d.items;
+    $("#count").textContent = d.total + " device" + (d.total === 1 ? "" : "s");
+    $("#devRows").innerHTML = d.items.length ? d.items.map(x => `
+      <tr class="click" data-id="${esc(x.deviceId)}">
+        <td><b>${esc(x.deviceId)}</b><div class="muted small">${esc(x.name && x.name !== x.deviceId ? x.name : x.model || "")}</div></td>
+        <td>${esc(roomName(x.roomId))}</td>
+        <td>${esc(x.type)}</td>
+        <td>${chip(x.state)}</td>
+        <td>${x.signalDbm != null ? esc(x.signalDbm) + " dBm" : "—"}</td>
+        <td>${x.battery != null ? esc(x.battery) + "%" : "—"}</td>
+        <td><span class="badge">v${esc(x.configVersion)}</span> ${x.wantedVersion > x.configVersion ? `<span class="badge pend">pending v${esc(x.wantedVersion)}</span>` : ""}</td>
+        <td>${esc(x.firmware || "—")}</td>
+        <td class="small">${ago(x.lastSeen)}</td>
+      </tr>`).join("") : `<tr><td colspan="9" class="empty">No devices match. ${canEdit() ? "Use “+ Add device” to register one." : ""}</td></tr>`;
+    document.querySelectorAll("#devRows tr.click").forEach(tr => tr.onclick = () => openDevice(tr.dataset.id));
+  } catch (e) { if (e.status === 401 || e.status === 403) $("#devRows").innerHTML = `<tr><td colspan="9" class="empty">${esc(e.code)}: ${esc(e.message)}</td></tr>`; }
+}
+
+/* ---------------- gateway + feed ---------------- */
+async function refreshGateway() {
+  if (!S.token || !S.house || S.role === "owner") { $("#gwCard").classList.add("hide"); return; }
+  try {
+    const g = await api("GET", `/api/v1/houses/${S.house}/gateway`);
+    $("#gwCard").classList.remove("hide");
+    $("#gwState").className = "chip s-" + (g.state || "unknown");
+    $("#gwState").textContent = g.deviceId + " · " + (g.state || "unknown");
+    $("#gwKv").innerHTML = `
+      <div><b>Link</b>${chip(g.linkState || "unknown")}</div>
+      <div><b>Buffered items</b>${esc(g.bufferedItems ?? 0)}</div>
+      <div><b>Last sync</b>${ago(g.lastSync)}</div>
+      <div><b>Last heartbeat</b>${ago(g.lastSeen)}</div>`;
+  } catch (_) { $("#gwCard").classList.add("hide"); }
+}
+function feedLine(e) {
+  const t = e.lastSeen && e.type === "device.state" ? "" : "";
+  const dev = e.deviceId ? `<b>${esc(e.deviceId)}</b> ` : "";
+  let what = "";
+  switch (e.type) {
+    case "device.state": what = `${chip(e.state)}${e.applyState ? ` config v${esc(e.wantedVersion ?? e.appliedVersion)} ${chip(e.applyState)}` : ""}${e.signalDbm != null ? ` <span class="muted">${esc(e.signalDbm)} dBm</span>` : ""}`; break;
+    case "device.missed": what = `<span class="chip s-offline">missed heartbeats</span> <span class="muted">offline since ${esc(fmtTime(e.offlineSince))} → F3</span>`; break;
+    case "event.forwarded": what = `sound event → F3 ${e.duplicate ? '<span class="badge">duplicate ignored</span>' : ""}${e.alertId ? ` <span class="chip s-offline">alert ${esc(e.alertId)}</span>` : ""}<div class="muted small">${esc(e.description || "")}</div>`; break;
+    case "event.received": what = `sound event (F3 not connected)<div class="muted small">${esc(e.description || "")} · ${esc(e.levelDb)} dB</div>`; break;
+    case "event.refused": what = `<span class="chip s-failed">F3 refused ${esc(e.status)}</span> <span class="muted small">${esc(e.detail || "")}</span>`; break;
+    case "event.rejected": what = `<span class="chip s-failed">event rejected</span> <span class="muted small">${esc(e.reason || "")}</span>`; break;
+    case "event.failed": what = `<span class="chip s-failed">F3 unreachable</span>`; break;
+    default:
+      if ((e.type || "").startsWith("command.")) what = `command ${esc(e.cmd || "")} ${chip(e.type.split(".")[1])} <span class="muted small">${esc(e.commandId || "")}${e.attempt ? " · attempt " + esc(e.attempt) : ""}</span>`;
+      else what = esc(e.type);
+  }
+  return `<li><div class="t">${esc(e.type)} ${t}</div>${dev}${what}</li>`;
+}
+async function refreshFeed() {
+  if (!S.token || !S.house) return;
+  try {
+    const d = await api("GET", `/api/v1/device-events?houseId=${encodeURIComponent(S.house)}&limit=60`);
+    $("#feed").innerHTML = d.items.length ? d.items.map(feedLine).join("") : '<li class="muted">No events yet.</li>';
+  } catch (_) {}
+}
+
+/* ---------------- device drawer ---------------- */
+async function openDevice(id) {
+  S.dev = { deviceId: id };
+  $("#ov").classList.add("on"); $("#drawer").classList.add("on");
+  setTab("config");
+  await loadDevice();
+  every("dev", () => { loadDevice(); if (S.tab === "commands") loadCommands(); if (S.tab === "state") loadState(); }, 2000);
+}
+function closeDrawer() {
+  $("#ov").classList.remove("on"); $("#drawer").classList.remove("on"); $("#wiz").classList.remove("on");
+  clearInterval(S.timers.dev); clearInterval(S.timers.hb); S.dev = null;
+}
+async function loadDevice() {
+  if (!S.dev) return;
+  try {
+    const d = await api("GET", `/api/v1/devices/${S.dev.deviceId}`);
+    const prevApply = S.dev.applyState;
+    S.dev = d;
+    $("#dTitle").textContent = `${d.deviceId} · ${d.name || ""}`;
+    $("#dState").className = "chip s-" + d.state; $("#dState").textContent = d.state;
+    $("#dKv").innerHTML = `
+      <div><b>Type / model</b>${esc(d.type)} · ${esc(d.model || "—")}</div>
+      <div><b>Room</b>${esc(roomName(d.roomId))}</div>
+      <div><b>Signal</b>${d.signalDbm != null ? esc(d.signalDbm) + " dBm" : "—"}</div>
+      <div><b>Battery</b>${d.battery != null ? esc(d.battery) + "%" : "—"}</div>
+      <div><b>Last seen</b>${ago(d.lastSeen)}</div>
+      <div><b>Config</b>applied v${esc(d.appliedVersion)} · wanted v${esc(d.wantedVersion)} ${d.applyState ? chip(d.applyState) : ""}</div>
+      <div><b>Firmware</b>${esc(d.firmware || "—")}${d.targetFirmware && d.targetFirmware !== d.firmware ? ` → ${esc(d.targetFirmware)}` : ""}</div>
+      <div><b>Stream</b>${d.streaming ? '<span class="chip s-online">streaming</span>' : "off"}${d.cameraLocked ? ' <span class="badge">camera locked</span>' : ""}</div>`;
+    const applying = $("#applying");
+    if (applying) applying.innerHTML = d.applyState && d.applyState !== "applied" ? `Applying v${esc(d.wantedVersion)}… ${chip(d.applyState)}` : (d.applyState === "applied" ? `${chip("applied")} v${esc(d.appliedVersion)} is on the device` : "");
+    if (prevApply && prevApply !== "applied" && d.applyState === "applied") { toast(`Configuration v${d.appliedVersion} applied by the device`, "ok"); if (S.tab === "history") loadHistory(); }
+    if (d.state === "closed") toast("Device closed", "");
+  } catch (e) { if (e.status === 404) { toast("Device not found or closed"); closeDrawer(); } }
+}
+function setTab(t) {
+  S.tab = t;
+  document.querySelectorAll("#dTabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  ["config", "history", "commands", "state", "delete"].forEach(x => $("#tab-" + x).classList.toggle("hide", x !== t));
+  ({ config: loadConfig, history: loadHistory, commands: loadCommands, state: loadState, delete: renderDelete })[t]();
+}
+
+/* --- configuration tab --- */
+let CFG = null;
+async function loadConfig() {
+  const el = $("#tab-config");
+  if (!canEdit() && S.role !== "service") { el.innerHTML = '<p class="muted">Owners see state only. Configuration is changed by the device team.</p>'; return; }
+  el.innerHTML = '<p class="muted">Loading…</p>';
+  try { CFG = await api("GET", `/api/v1/devices/${S.dev.deviceId}/config`); }
+  catch (e) { el.innerHTML = `<p class="err">${esc(e.code)}: ${esc(e.message)}</p>`; return; }
+  const p = CFG.wanted.params, f = [];
+  const sel = (k, opts) => `<select name="${k}">${opts.map(o => `<option ${String(p[k]) === String(o) ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+  if ("sensitivity" in p) f.push(["sensitivity", "Sensitivity (1–5)", `<div class="row"><input type="range" min="1" max="5" step="1" name="sensitivity" value="${esc(p.sensitivity)}" oninput="this.nextElementSibling.textContent=this.value"><b>${esc(p.sensitivity)}</b></div>`]);
+  if ("sampleRate" in p) f.push(["sampleRate", "Sample rate (Hz)", sel("sampleRate", [8000, 16000, 44100])]);
+  if ("resolution" in p) f.push(["resolution", "Resolution", sel("resolution", ["480p", "720p", "1080p"])]);
+  if ("audio" in p) f.push(["audio", "Audio", sel("audio", ["on", "off"])]);
+  if ("camera" in p && S.dev.type === "camera") f.push(["camera", "Camera" + (CFG.cameraLocked ? " (room locked)" : ""), sel("camera", ["on", "off"])]);
+  if (Array.isArray(p.schedule)) { const w = p.schedule[0] || { from: "00:00", to: "23:59" }; f.push(["schedule", "Active schedule (every day)", `<div class="row"><input type="time" name="schedFrom" value="${esc(w.from)}"> to <input type="time" name="schedTo" value="${esc(w.to)}"></div>`]); }
+  if ("gateDb" in p) f.push(["gateDb", "Event gate threshold (dB)", `<input type="number" min="20" max="120" name="gateDb" value="${esc(p.gateDb)}">`]);
+  if ("heartbeatSec" in p) f.push(["heartbeatSec", "Heartbeat (s)", `<input type="number" min="5" max="300" name="heartbeatSec" value="${esc(p.heartbeatSec)}">`]);
+  el.innerHTML = `
+    <form id="cfgForm"><div class="grid2">${f.map(([k, l, inp]) => `<label class="f">${l}${inp}<span class="err" data-err="${k}"></span></label>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><button class="primary edit" type="submit">Save config</button><span class="muted small">Editing from v${esc(CFG.wanted.version)}. A new version is applied only when the device acknowledges it.</span></div>
+    <p id="applying" class="small" style="margin:10px 0 0"></p></form>`;
+  applyRole();
+  $("#cfgForm").onsubmit = saveConfig;
+  loadDevice();
+}
+async function saveConfig(ev) {
+  ev.preventDefault();
+  const fd = new FormData(ev.target), p = CFG.wanted.params, body = { version: CFG.wanted.version };
+  for (const k of ["sensitivity", "sampleRate", "gateDb", "heartbeatSec"]) if (fd.has(k) && Number(fd.get(k)) !== p[k]) body[k] = Number(fd.get(k));
+  for (const k of ["resolution", "audio", "camera"]) if (fd.has(k) && fd.get(k) !== p[k]) body[k] = fd.get(k);
+  if (fd.has("schedFrom")) { const w = (p.schedule || [])[0] || {}; if (fd.get("schedFrom") !== w.from || fd.get("schedTo") !== w.to) body.schedule = [{ days: "all", from: fd.get("schedFrom"), to: fd.get("schedTo") }]; }
+  document.querySelectorAll("[data-err]").forEach(e => e.textContent = "");
+  if (Object.keys(body).length === 1) { toast("Nothing changed"); return; }
+  try {
+    const r = await api("PUT", `/api/v1/devices/${S.dev.deviceId}/config`, body);
+    toast(`Saved as v${r.version}: ${r.applyState === "pending" ? "device offline, it will get it on reconnect" : "sent to the device"}`, "ok");
+    S.dev.applyState = r.applyState;
+    await loadConfig();
+  } catch (e) {
+    if (e.status === 400 && e.details.fields) { for (const [k, m] of Object.entries(e.details.fields)) { const el = document.querySelector(`[data-err="${k.replace(/\[.*/, "")}"]`); if (el) el.textContent = m; } toast("Some values are not valid", "bad"); }
+    else if (e.status === 409) { toast("Someone changed this configuration. Reloaded; repeat your change.", "bad"); loadConfig(); }
+    else showErr(e);
+  }
+}
+
+/* --- history tab --- */
+async function loadHistory() {
+  const el = $("#tab-history");
+  if (!canEdit()) { el.innerHTML = '<p class="muted">Owners see state only.</p>'; return; }
+  try {
+    const h = await api("GET", `/api/v1/devices/${S.dev.deviceId}/config?history=true`);
+    el.innerHTML = `<table><thead><tr><th>Version</th><th>State</th><th>Changed by</th><th>When</th><th>Change</th><th></th></tr></thead><tbody>${h.items.map(c => `
+      <tr><td><b>v${esc(c.version)}</b>${c.version === h.appliedVersion ? ' <span class="badge">on device</span>' : ""}</td><td>${chip(c.state)}</td><td>${esc(c.changedBy || "")}</td><td class="small">${ago(c.createdAt)}</td>
+      <td class="small">${Object.keys(c.diff || {}).length ? Object.entries(c.diff).map(([k, [a, b]]) => `${esc(k)}: ${esc(JSON.stringify(a))} → ${esc(JSON.stringify(b))}`).join("<br>") : '<span class="muted">first version</span>'}</td>
+      <td>${c.version !== h.appliedVersion ? `<button class="sm edit" data-rb="${c.version}">Roll back to this</button>` : ""}</td></tr>`).join("")}</tbody></table>
+      <p class="muted small">Rolling back creates a new version that copies the old values, so the history is never rewritten.</p>`;
+    el.querySelectorAll("[data-rb]").forEach(b => b.onclick = async () => {
+      if (!confirm(`Roll back ${S.dev.deviceId} to the values of v${b.dataset.rb}?`)) return;
+      try { const r = await api("POST", `/api/v1/devices/${S.dev.deviceId}/config/rollback`, { toVersion: Number(b.dataset.rb) }); toast(`Rolled back: new v${r.version} (${r.applyState})`, "ok"); loadHistory(); loadDevice(); }
+      catch (e) { showErr(e); }
+    });
+    applyRole();
+  } catch (e) { el.innerHTML = `<p class="err">${esc(e.code)}: ${esc(e.message)}</p>`; }
+}
+
+/* --- commands tab --- */
+function renderCommandsShell() {
+  const el = $("#tab-commands");
+  if (el.dataset.dev === S.dev.deviceId) return;
+  el.dataset.dev = S.dev.deviceId;
+  el.innerHTML = `
+    <div class="row edit">
+      <button data-cmd="reboot">Reboot</button>
+      <button data-cmd="startStream">Start stream</button>
+      <button data-cmd="stopStream">Stop stream</button>
+      <button id="fwBtn">Firmware update…</button>
+      <button id="rotBtn" class="danger">Rotate key…</button>
+    </div>
+    <div class="card edit" style="margin:12px 0 0;padding:10px 12px">
+      <h2 style="font-size:14px">Test Wi-Fi</h2>
+      <div class="row"><input id="wfSsid" placeholder="New SSID (optional)"><input id="wfSecret" type="password" placeholder="Password (optional)"><button id="wfBtn" class="primary">Test connection</button></div>
+      <div id="wfOut" class="small" style="margin-top:8px"></div>
+    </div>
+    <div id="keyOut"></div>
+    <h2 style="font-size:14px;margin-top:14px">Command log</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>Command</th><th>Status</th><th>Attempts</th><th>Sent</th><th>Ack</th><th>Id</th></tr></thead><tbody id="cmdRows"></tbody></table></div>`;
+  el.querySelectorAll("[data-cmd]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { const r = await api("POST", `/api/v1/devices/${S.dev.deviceId}/commands`, { cmd: b.dataset.cmd }); toast(`${b.textContent}: ${r.commandId} sent, waiting for ack`, "ok"); loadCommands(); }
+    catch (e) { showErr(e); } finally { b.disabled = false; }
+  });
+  $("#fwBtn").onclick = async () => {
+    const v = prompt("Target firmware version (the device updates when idle):", S.dev.targetFirmware || "1.1.0");
+    if (!v) return;
+    try { await api("PUT", `/api/v1/devices/${S.dev.deviceId}`, { version: S.dev.version, targetFirmware: v }); toast("Target firmware set to " + v + (S.dev.state === "offline" ? " (sent on reconnect)" : ""), "ok"); loadDevice(); loadCommands(); }
+    catch (e) { if (e.status === 409 && e.code === "CONFLICT") { toast("Device record changed; reloaded. Try again.", "bad"); loadDevice(); } else showErr(e); }
+  };
+  $("#rotBtn").onclick = async () => {
+    if (!confirm(`Rotate the MQTT key of ${S.dev.deviceId}? The old key stops working at once and the device must reconnect with the new key.`)) return;
+    try {
+      const r = await api("POST", `/api/v1/devices/${S.dev.deviceId}/credentials/rotate`);
+      $("#keyOut").innerHTML = `<div class="warnbox">New key — shown once. Copy it now.</div><div class="secret">username: ${esc(r.username)}\nkey: ${esc(r.key)}</div>`;
+    } catch (e) { showErr(e); }
+  };
+  $("#wfBtn").onclick = async () => {
+    const b = $("#wfBtn"); b.disabled = true; $("#wfOut").innerHTML = "Testing… waiting for the device";
+    const body = {}; if ($("#wfSsid").value) { body.ssid = $("#wfSsid").value; body.secret = $("#wfSecret").value; }
+    try {
+      const r = await api("POST", `/api/v1/devices/${S.dev.deviceId}/wifi-test`, body);
+      $("#wfOut").innerHTML = `${chip(r.ok ? "online" : "failed")} ${esc(r.message || "")} · signal ${esc(r.signalDbm ?? "—")} dBm · latency ${esc(r.latencyMs ?? "—")} ms`;
+    } catch (e) { $("#wfOut").innerHTML = `<span class="err">${esc(e.code)}: ${esc(FRIENDLY[e.code] || e.message)}</span>`; }
+    finally { b.disabled = false; }
+  };
+  applyRole();
+}
+async function loadCommands() {
+  if (!S.dev) return;
+  renderCommandsShell();
+  try {
+    const d = await api("GET", `/api/v1/devices/${S.dev.deviceId}/commands?limit=30`);
+    $("#cmdRows").innerHTML = d.items.length ? d.items.map(c => `<tr><td>${esc(c.cmd)}${c.configVersion ? ` v${esc(c.configVersion)}` : ""}</td><td>${chip(c.status)}</td><td>${esc(c.attempts)}/3</td><td class="small">${esc(fmtTime(c.sentAt))}</td><td class="small">${esc(fmtTime(c.ackAt))}</td><td class="small muted">${esc(c.commandId)}</td></tr>`).join("") : '<tr><td colspan="6" class="empty">No commands yet.</td></tr>';
+  } catch (_) {}
+}
+
+/* --- state tab --- */
+function chart(series) {
+  const pts = series.filter(p => p.signalDbm != null);
+  if (pts.length < 2) return '<p class="muted">Not enough heartbeats for a chart yet.</p>';
+  const W = 640, H = 220, L = 44, R = 10, T = 12, B = 28;
+  const t0 = Date.parse(pts[0].ts), t1 = Date.parse(pts[pts.length - 1].ts) || t0 + 1;
+  const lo = Math.min(-95, ...pts.map(p => p.signalDbm)) , hi = Math.max(-35, ...pts.map(p => p.signalDbm));
+  const x = t => L + (W - L - R) * ((Date.parse(t) - t0) / Math.max(1, t1 - t0));
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const col = { online: "var(--ok)", degraded: "var(--warn)", offline: "var(--bad)" };
+  const ticks = [hi, -60, -80, lo].filter((v, i, a) => a.indexOf(v) === i);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Signal strength over time">
+    ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`).join("")}
+    <line x1="${L}" x2="${W - R}" y1="${y(-80)}" y2="${y(-80)}" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="${W - R}" y="${y(-80) - 4}" text-anchor="end">−80 dBm degraded</text>
+    <polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts.map(p => x(p.ts) + "," + y(p.signalDbm)).join(" ")}"/>
+    ${series.map(p => p.signalDbm != null ? `<circle cx="${x(p.ts)}" cy="${y(p.signalDbm)}" r="3.5" fill="${col[p.state] || "var(--gray)"}"><title>${esc(fmtTime(p.ts))} · ${esc(p.state)} · ${esc(p.signalDbm)} dBm</title></circle>` : "").join("")}
+    <text x="${L}" y="${H - 8}">${esc(fmtTime(pts[0].ts))}</text><text x="${W - R}" y="${H - 8}" text-anchor="end">${esc(fmtTime(pts[pts.length - 1].ts))}</text>
+  </svg>`;
+}
+async function loadState() {
+  const el = $("#tab-state");
+  try {
+    const d = await api("GET", `/api/v1/devices/${S.dev.deviceId}/state`);
+    const last = d.series.slice(-12).reverse();
+    el.innerHTML = `<h2 style="font-size:14px">Signal and state (heartbeats) ${chip(d.current.state)}</h2>${chart(d.series)}
+      <div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Time</th><th>State</th><th>Signal</th><th>Battery</th></tr></thead><tbody>${last.map(p => `<tr><td class="small">${esc(fmtTime(p.ts))}</td><td>${chip(p.state)}</td><td>${p.signalDbm != null ? esc(p.signalDbm) + " dBm" : "—"}</td><td>${p.battery != null ? esc(p.battery) + "%" : "—"}</td></tr>`).join("") || '<tr><td colspan="4" class="empty">No heartbeats yet.</td></tr>'}</tbody></table></div>`;
+  } catch (e) { el.innerHTML = `<p class="err">${esc(e.code)}: ${esc(e.message)}</p>`; }
+}
+
+/* --- delete tab --- */
+function renderDelete() {
+  const el = $("#tab-delete");
+  el.innerHTML = `<p>Deleting <b>${esc(S.dev.deviceId)}</b> revokes its credentials at once, tells the device to stop, and keeps its past events in the history.</p>
+    <div class="grid2"><label class="f">Type the device id to confirm<input id="delId" autocomplete="off" placeholder="${esc(S.dev.deviceId)}"></label>
+    <label class="f">Reason<input id="delReason" placeholder="e.g. replaced broken unit"></label></div>
+    <div class="row" style="margin-top:12px"><button id="delBtn" class="danger solid" disabled>Delete device</button><span id="delErr" class="err"></span></div>`;
+  const check = () => $("#delBtn").disabled = !($("#delId").value === S.dev.deviceId && $("#delReason").value.trim().length >= 3);
+  $("#delId").oninput = check; $("#delReason").oninput = check;
+  $("#delBtn").onclick = async () => {
+    try { await api("DELETE", `/api/v1/devices/${S.dev.deviceId}?reason=${encodeURIComponent($("#delReason").value.trim())}`); toast(`${S.dev.deviceId} deleted; credentials revoked`, "ok"); closeDrawer(); refreshDevices(); }
+    catch (e) { $("#delErr").textContent = e.code + ": " + (FRIENDLY[e.code] || e.message); }
+  };
+}
+
+/* ---------------- add device wizard ---------------- */
+const W = { step: 0, data: {}, key: "" };
+function openWizard() {
+  W.step = 0; W.data = { type: "microphone", model: "SN-Mic-2", serial: "", roomId: Object.keys(S.rooms)[0] || "", name: "", ssid: "", secret: "" }; W.key = rid();
+  $("#ov").classList.add("on"); $("#wiz").classList.add("on"); $("#wNav").classList.remove("hide");
+  renderWizard();
+}
+function readWizard() { document.querySelectorAll("#wBody [name]").forEach(i => W.data[i.name] = i.value.trim()); }
+function renderWizard() {
+  document.querySelectorAll("#wSteps span").forEach((s, i) => s.classList.toggle("on", i === W.step));
+  const d = W.data, b = $("#wBody");
+  if (W.step === 0) {
+    const rooms = Object.values(S.rooms).map(r => `<option value="${esc(r.roomId)}" ${r.roomId === d.roomId ? "selected" : ""}>${esc(r.name)} (${esc(r.roomType)})${!r.cameraAllowed ? " · no camera" : ""}</option>`).join("");
+    b.innerHTML = `<div class="grid2">
+      <label class="f">Device type<select name="type">${["microphone", "camera", "sensor", "gateway"].map(t => `<option ${t === d.type ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label class="f">Model<input name="model" value="${esc(d.model)}"></label>
+      <label class="f">Serial number<input name="serial" value="${esc(d.serial)}" placeholder="SNM2-00931"></label>
+      <label class="f" id="roomF">Room<select name="roomId">${rooms}</select></label>
+      <label class="f">Name<input name="name" value="${esc(d.name)}" placeholder="Kitchen mic"></label></div>
+      <span class="err" id="wErr"></span>`;
+    const syncRoom = () => $("#roomF").classList.toggle("hide", b.querySelector("[name=type]").value === "gateway");
+    b.querySelector("[name=type]").onchange = syncRoom; syncRoom();
+  } else if (W.step === 1) {
+    b.innerHTML = `<div class="grid2"><label class="f">Wi-Fi network (SSID)<input name="ssid" value="${esc(d.ssid)}" placeholder="Lopez-Home"></label>
+      <label class="f">Wi-Fi password<input name="secret" type="password" value="${esc(d.secret)}"></label></div>
+      <p class="muted small">The settings are sent to the device once in its first configuration. The connection test runs after registration, from the device page.</p><span class="err" id="wErr"></span>`;
+  } else if (W.step === 2) {
+    b.innerHTML = `<div class="kv">
+      <div><b>House</b>${esc(S.house)}</div><div><b>Type</b>${esc(d.type)}</div><div><b>Model</b>${esc(d.model)}</div>
+      <div><b>Serial</b>${esc(d.serial)}</div><div><b>Room</b>${d.type === "gateway" ? "— (whole house)" : esc(roomName(d.roomId))}</div>
+      <div><b>Name</b>${esc(d.name || "—")}</div><div><b>Wi-Fi</b>${esc(d.ssid || "—")}</div></div><span class="err" id="wErr"></span>`;
+  }
+  $("#wBack").disabled = W.step === 0;
+  $("#wNext").textContent = W.step === 2 ? "Register" : "Next";
+}
+async function wizardNext() {
+  readWizard();
+  const d = W.data;
+  if (W.step === 0 && (!d.model || d.serial.length < 3)) { $("#wErr").textContent = "Model and a serial number (3+ characters) are required."; return; }
+  if (W.step < 2) { W.step++; renderWizard(); return; }
+  const body = { type: d.type, model: d.model, serial: d.serial };
+  if (d.type !== "gateway") body.roomId = d.roomId;
+  if (d.name) body.name = d.name;
+  if (d.ssid) body.wifi = { ssid: d.ssid, secret: d.secret };
+  $("#wNext").disabled = true;
+  try {
+    const r = await api("POST", `/api/v1/houses/${S.house}/devices`, body, { "Idempotency-Key": W.key });
+    showCreds(r);
+    refreshDevices();
+  } catch (e) {
+    const fields = e.details && e.details.fields ? " — " + Object.entries(e.details.fields).map(([k, v]) => `${k}: ${v}`).join("; ") : "";
+    $("#wErr").textContent = e.code + ": " + e.message + fields;
+  } finally { $("#wNext").disabled = false; }
+}
+function showCreds(r) {
+  document.querySelectorAll("#wSteps span").forEach(s => s.classList.remove("on"));
+  $("#wNav").classList.add("hide");
+  const m = r.mqtt, text = `deviceId: ${r.deviceId}\nbroker: ${m.host}:${m.port}${m.tls ? " (TLS)" : ""}\nusername: ${m.username}\nkey: ${m.key}\ntopicPrefix: ${m.topicPrefix}`;
+  $("#wBody").innerHTML = `<h2>${chip("registered")} ${esc(r.deviceId)} registered</h2>
+    <div class="warnbox"><b>Shown once.</b> The key is stored only as a hash. Copy it into the device now.</div>
+    <div class="secret" id="credTxt">${esc(text)}</div>
+    <div class="row" style="margin-top:10px"><button id="copyBtn">Copy</button><span class="grow"></span><span id="hbWait" class="muted">Waiting for first heartbeat…</span></div>
+    <div class="row" style="margin-top:12px"><span class="grow"></span><button id="wDone" class="primary">Done</button></div>`;
+  $("#copyBtn").onclick = () => navigator.clipboard.writeText(text).then(() => toast("Copied", "ok"), () => toast("Copy failed; select the text", "bad"));
+  $("#wDone").onclick = () => { closeDrawer(); refreshDevices(); };
+  every("hb", async () => {
+    try {
+      const d = await api("GET", `/api/v1/devices/${r.deviceId}`);
+      if (d.state !== "registered") { $("#hbWait").innerHTML = `First heartbeat received ${chip(d.state)}`; clearInterval(S.timers.hb); refreshDevices(); }
+    } catch (_) {}
+  }, 2000);
+}
+
+/* ---------------- wiring ---------------- */
+$("#token").value = S.token;
+$("#token").onchange = e => setToken(e.target.value);
+$("#house").onchange = e => { S.house = e.target.value; changeHouse(); };
+$("#fState").onchange = refreshDevices; $("#fType").onchange = refreshDevices;
+$("#addBtn").onclick = openWizard;
+$("#wClose").onclick = closeDrawer; $("#wBack").onclick = () => { readWizard(); W.step = Math.max(0, W.step - 1); renderWizard(); }; $("#wNext").onclick = wizardNext;
+$("#ov").onclick = closeDrawer; $("#dClose").onclick = closeDrawer;
+document.querySelectorAll("#dTabs button").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+(async function init() {
+  applyRole();
+  refreshHealth();
+  await loadDemoTokens();
+  if (S.token) await loadHouses();
+  every("list", refreshDevices, 3000);
+  every("feed", () => { refreshFeed(); refreshGateway(); }, 2000);
+  every("health", refreshHealth, 5000);
+})();
+</script>
+</body>
+</html>
