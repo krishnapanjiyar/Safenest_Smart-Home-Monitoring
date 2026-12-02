@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Virtualenvs
+.venv/
+
+# Secrets and generated tokens
+.env
+.tokens
+
+# Backup artifacts and recordings
+*.dump
+demo.mp4
+
+# Node / frontend builds
+node_modules/
+dist/
+build/
+
+# macOS
+.DS_Store
