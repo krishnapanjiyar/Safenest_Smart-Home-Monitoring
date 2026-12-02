@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from ..db import pg_pool, mdb, r
 from ..tenant import context, Ctx
 
@@ -15,7 +16,7 @@ async def health():
     except Exception:
         deps["postgres"] = "down"
     try:
-        mdb.command("ping")
+        await run_in_threadpool(mdb.command, "ping")
         deps["mongo"] = "up"
     except Exception:
         deps["mongo"] = "down"
@@ -39,7 +40,7 @@ async def db_health(ctx: Ctx = Depends(context)):
             "SELECT count(*) FROM information_schema.tables "
             "WHERE table_schema='public'"
         )
-    stats = mdb.command("dbStats")
+    stats = await run_in_threadpool(mdb.command, "dbStats")
     return {
         "postgres": {
             "connections": conns,

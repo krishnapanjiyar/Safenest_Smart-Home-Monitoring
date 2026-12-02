@@ -43,7 +43,7 @@ services:
   data-service:
     build: ./service
     environment:
-      PG_DSN: postgresql://safenest:safenest@postgres:5432/safenest
+      PG_DSN: postgresql://safenest_app:safenest_app@postgres:5432/safenest
       MONGO_URI: mongodb://mongo:27017
       REDIS_URL: redis://redis:6379
       S3_ENDPOINT: http://minio:9000

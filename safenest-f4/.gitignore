@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Virtualenvs — never commit these
+.venv/
+venv/
+env/
+
+# Secrets and generated tokens
+.env
+.tokens
+
+# Backup artifacts and recordings
+*.dump
+demo.mp4
+
+# macOS
+.DS_Store
+__MACOSX/
+._*

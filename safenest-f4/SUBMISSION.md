@@ -15,13 +15,13 @@
 |-------------|----------------|
 | F4.1 Relational data service | `routers/houses.py`, `routers/alerts.py`, migrations/001_init.sql |
 | F4.2 Event store (MongoDB) | `routers/events.py` (unique index, insert-once) |
-| F4.3 Data access API | FastAPI app, `/api/v1/*`, paging + Idempotency-Key |
-| F4.4 Tenant isolation | `tenant.py`, Postgres RLS policies, Mongo query filter |
+| F4.3 Data access API | FastAPI app, `/api/v1/*`, paging + `Idempotency-Key` on `POST /houses` |
+| F4.4 Tenant isolation | `tenant.py`, explicit query filters, Postgres RLS policies (`safenest_app` role), Mongo query filter |
 | F4.6 Backup & restore | `routers/backups.py` (pg_dump, mongodump, job state in Redis) |
 | F4.8 Audit log | `audit_logs` table, written on every mutation |
 | F4.9 Database health | `routers/health.py` — /health and /db/health |
 | F4.12 Cloud deployment | `docker-compose.yml`, one command up |
-| P24 applyAlertEvent | `routers/alerts.py` — unique receipt + merge in one transaction |
+| P24 applyAlertEvent | `routers/alerts.py` — advisory lock + unique receipt + merge in one transaction |
 | GUI templates (Figures 89–91) | `ui/index.html` — tabs for health, backups, audit |
 
 ## Scenario demonstrated in the video
@@ -34,8 +34,10 @@ event apply (new alert) → event replay (idempotent) → merge window
 - PITR is scripted but simulated in the demo (`/db/restore` returns a
   job marked "simulated"); the real pg_basebackup + WAL replay flow is
   described in ARCHITECTURE.md and verified in a dry run.
-- RLS policy is enforced for `houses` and `alerts`; other tables inherit
-  the same house_id filter but are protected at the service layer for
-  the demo scope.
+- RLS policies cover `houses`, `alerts` and `alert_event_receipts`, and
+  are enforced because the service connects as `safenest_app`, a
+  non-superuser role that does not own the tables. `audit_logs` is
+  staff-only at the service layer rather than by policy, because audit
+  reads are deliberately cross-tenant.
 - Single-AZ demo deployment. Production topology (two AZs, standby,
   replica set) is described in the design document §III/§IV.

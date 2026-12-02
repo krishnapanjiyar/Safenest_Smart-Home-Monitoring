@@ -28,6 +28,8 @@ async def list_audit(
             args.append(action)
         if conds:
             q += "WHERE " + " AND ".join(conds) + " "
-        q += f"ORDER BY created_at DESC LIMIT {size} OFFSET {(page - 1) * size}"
+        q += (f"ORDER BY created_at DESC "
+              f"LIMIT ${len(args)+1} OFFSET ${len(args)+2}")
+        args.extend([size, (page - 1) * size])
         rows = await c.fetch(q, *args)
     return {"items": [dict(r) for r in rows]}
