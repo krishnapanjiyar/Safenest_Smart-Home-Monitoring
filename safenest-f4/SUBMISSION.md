@@ -1,6 +1,6 @@
 # Canvas submission — Deliverable #3
 
-**Student:** Krishna Panjiyar (SJSU REDACTED)
+**Student:** Krishna Panjiyar
 **Group:** I — SafeNest
 **Component:** F4 Data Management and Cloud Deployment
 

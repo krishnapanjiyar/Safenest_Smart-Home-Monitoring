@@ -1,6 +1,6 @@
 # SafeNest F4 — Data Management & Cloud Deployment
 
-**Component owner:** Krishna Panjiyar · SJSU REDACTED
+**Component owner:** Krishna Panjiyar
 **Course:** CMPE 281 · Fall 2026 · Group I
 **Deliverable:** #3 — Component implementation and demo
 
